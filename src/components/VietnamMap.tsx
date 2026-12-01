@@ -29,8 +29,7 @@ function mainland(f: MapFeature): Feature<Polygon | MultiPolygon, MapProps> {
 const W = 760;
 const H = 800;
 
-/** Độ cao "nổi" của tỉnh được chọn (đơn vị màn hình, chia cho mức zoom để luôn trông như nhau) */
-const LIFT = 14;
+/** Số lớp xếp chồng tạo độ dày khối 3D. Độ cao nổi (--lift) được animate trong CSS: 0 → 14px trong 0.5s */
 const LAYERS = 10;
 
 const REGION_FILL: Record<Region, string> = {
@@ -189,10 +188,11 @@ export function VietnamMap({ features, selected, onSelect, ariaLabel, frozen }: 
                     key={i}
                     d={sel.d}
                     className="float-side"
-                    style={{ transform: `translateY(calc(${-LIFT + (i * LIFT) / LAYERS}px / var(--k, 1)))` }}
+                    // Lớp thứ i nằm ở độ cao (1 - i/LAYERS) × lift → khi lift tăng, khối dày dần lên
+                    style={{ transform: `translateY(calc(var(--lift) * ${-(1 - i / LAYERS)}px / var(--k, 1)))` }}
                   />
                 ))}
-                <g style={{ transform: `translateY(calc(${-LIFT}px / var(--k, 1)))` }}>
+                <g style={{ transform: 'translateY(calc(var(--lift) * -1px / var(--k, 1)))' }}>
                   <path d={sel.d} className="float-top" />
                   <text x={sel.centroid[0]} y={sel.centroid[1]} className="province-label is-on">
                     {sel.name.replace('TP. ', '')}
