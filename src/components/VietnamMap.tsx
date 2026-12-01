@@ -95,7 +95,7 @@ export function VietnamMap({ features, selected, onSelect, ariaLabel, frozen }: 
     ];
     // Nhãn của tỉnh đang nổi 3D được giữ chỗ trước (chữ to hơn, nằm cao hơn một chút)
     const sel = selected ? shapes.find((s) => s.id === selected) : undefined;
-    if (sel) kept.push(boxAt(sel.centroid[0], sel.centroid[1] - 14 / k, sel.name.length * 8.5, 18));
+    if (sel) kept.push(boxAt(sel.centroid[0], sel.centroid[1] - 14 / k, sel.name.length * 6.2, 13));
 
     for (const s of [...shapes].sort((a, b) => b.area - a.area)) {
       const el = labelEls.current.get(s.id);
