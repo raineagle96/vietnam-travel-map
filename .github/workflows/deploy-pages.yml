@@ -24,16 +24,13 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Build web
-        run: npm run build -w web
+      - name: Build
+        run: npm run build
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
-          # Đặt ở Settings → Secrets and variables → Actions → Variables (vd https://vtm-api.onrender.com)
-          # Để trống = web chạy chế độ demo (vẫn dùng được nút tìm nhanh)
-          VITE_API_BASE: ${{ vars.VITE_API_BASE }}
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: web/dist
+          path: dist
 
   deploy:
     needs: build

@@ -1,24 +1,39 @@
 {
   "name": "vietnam-travel-map",
   "private": true,
-  "version": "0.1.0",
-  "description": "Bản đồ du lịch Việt Nam theo 34 tỉnh/thành – gom review, địa điểm chụp ảnh, quán ăn, khách sạn, homestay từ nhiều nguồn.",
-  "workspaces": [
-    "web",
-    "server"
-  ],
+  "version": "0.2.0",
+  "description": "Đi Đâu Đây – bản đồ du lịch Việt Nam 34 tỉnh, thành: mở nhanh review địa điểm chụp ảnh, quán ăn, khách sạn, homestay trên TikTok, Facebook, YouTube, Google Maps.",
+  "type": "module",
   "scripts": {
-    "dev": "concurrently -n api,web -c blue,green \"npm run dev -w server\" \"npm run dev -w web\"",
-    "dev:web": "npm run dev -w web",
-    "dev:server": "npm run dev -w server",
-    "build": "npm run build -w web && npm run build -w server",
-    "test": "npm run test -w server",
-    "typecheck": "npm run typecheck -w web && npm run typecheck -w server"
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
   },
-  "engines": {
-    "node": ">=20.12"
+  "dependencies": {
+    "d3-geo": "^3.1.1",
+    "d3-selection": "^3.0.0",
+    "d3-transition": "^3.0.1",
+    "d3-zoom": "^3.0.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "topojson-client": "^3.1.0"
   },
   "devDependencies": {
-    "concurrently": "^9.2.5"
+    "@types/d3-geo": "^3.1.0",
+    "@types/d3-selection": "^3.0.11",
+    "@types/d3-transition": "^3.0.9",
+    "@types/d3-zoom": "^3.0.8",
+    "@types/geojson": "^7946.0.14",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@types/topojson-client": "^3.1.5",
+    "@types/topojson-specification": "^1.0.5",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.3"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

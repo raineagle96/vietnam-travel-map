@@ -2,12 +2,10 @@ import type { FeatureCollection, MultiPolygon } from 'geojson';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { feature } from 'topojson-client';
 import type { Topology } from 'topojson-specification';
-import { CATEGORY_IDS } from '../../shared/categories';
-import type { CategoryId, SourceId } from '../../shared/types';
+import { CATEGORY_IDS, type CategoryId } from './data/categories';
 import { ProvincePanel } from './components/ProvincePanel';
 import { VietnamMap, type ProvinceProps } from './components/VietnamMap';
 import { normalize, PROVINCE_BY_MA, PROVINCE_BY_SLUG, PROVINCES, REGION_LABEL } from './data/provinces';
-import { getHealth } from './lib/api';
 
 type FC = FeatureCollection<MultiPolygon, ProvinceProps>;
 
@@ -35,14 +33,12 @@ export default function App() {
   const [selected, setSelected] = useState<string | null>(init.ma);
   const [place, setPlace] = useState<string | null>(init.place);
   const [category, setCategory] = useState<CategoryId>(init.category);
-  const [liveSources, setLiveSources] = useState<SourceId[]>([]);
   const [term, setTerm] = useState('');
 
   useEffect(() => {
     fetch(`${import.meta.env.BASE_URL}data/vn-34.topo.json`)
       .then((r) => r.json())
       .then((topo: Topology) => setGeo(feature(topo, topo.objects.vn34) as unknown as FC));
-    getHealth().then((h) => h && setLiveSources((Object.entries(h.providers) as [SourceId, boolean][]).filter(([, on]) => on).map(([s]) => s)));
   }, []);
 
   useEffect(() => {
@@ -116,9 +112,7 @@ export default function App() {
             </ul>
           )}
         </div>
-        <span className={`status ${liveSources.length ? 'on' : ''}`} title={liveSources.join(', ')}>
-          {liveSources.length ? `● ${liveSources.length} nguồn trực tuyến` : '○ Chế độ demo'}
-        </span>
+        <span className="status">Bản demo</span>
       </header>
 
       <main className="layout">
@@ -131,7 +125,6 @@ export default function App() {
             key={selected}
             props={selProps}
             info={selInfo}
-            liveSources={liveSources}
             category={category}
             place={place}
             onCategory={setCategory}
@@ -142,8 +135,8 @@ export default function App() {
           <aside className="panel intro">
             <h2>Hôm nay đi đâu?</h2>
             <p>
-              Bấm vào một tỉnh trên bản đồ để xem <b>địa điểm chụp ảnh, quán ăn, khách sạn, homestay</b> – gom từ Google Maps,
-              TikTok, Facebook, YouTube và blog du lịch vào một chỗ.
+              Bấm vào một tỉnh trên bản đồ để xem <b>địa điểm chụp ảnh, quán ăn, khách sạn, homestay</b> – mở nhanh review trên
+              TikTok, Facebook, YouTube, Google Maps, Instagram và blog du lịch từ một chỗ, đúng từ khoá.
             </p>
             {(['north', 'central', 'south'] as const).map((r) => (
               <div key={r} className="region-list">
