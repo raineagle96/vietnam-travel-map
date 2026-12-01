@@ -17,13 +17,15 @@ Khi đi du lịch tới một nơi lạ, người dùng phải tự mở TikTok,
 | Tính năng | Mô tả |
 |---|---|
 | 🗺️ Bản đồ 34 tỉnh, thành | Địa giới mới theo Nghị quyết 202/2025/QH15 (từ 01/07/2025), có Hoàng Sa, Trường Sa. Rê chuột xem tỉnh gồm những tỉnh cũ nào; bấm để phóng tới tỉnh đó. |
+| 🔁 Chuyển 34 ↔ 63 tỉnh | Nút radio chuyển giữa bản đồ **34 tỉnh, thành mới** và **63 tỉnh, thành cũ** (trước 07/2025), có hiệu ứng trượt ngang. Ở bản đồ cũ, mỗi tỉnh ghi rõ “nay thuộc” tỉnh nào và bấm được để sang tỉnh mới. |
+| 🧊 Tỉnh nổi 3D | Tỉnh được chọn nổi lên thành khối 3D, có bóng đổ và bập bềnh nhẹ. |
 | 🔎 Tìm thông minh | Gõ tên tỉnh mới, **tên tỉnh cũ** (“Bình Thuận” → Lâm Đồng) hoặc **địa danh** (“Phú Quốc” → An Giang), không cần dấu. |
 | 📍 Chọn nơi trong tỉnh | Mỗi tỉnh có các điểm đến quen thuộc (Đà Lạt, Mũi Né, Tà Đùng…) để từ khoá sát nhu cầu. |
 | 🗂️ 4 danh mục | 📸 Địa điểm chụp ảnh · 🍜 Quán ăn · 🏨 Khách sạn · 🏡 Homestay |
 | 💡 Ý tưởng tìm kiếm | Thu hẹp từ khoá theo nhu cầu: “ăn vặt”, “săn mây”, “view biển”, “cho nhóm đông”… |
 | ⚡ Mở review 1 chạm | TikTok, Facebook, YouTube, Google Maps, Instagram, Blog; thêm Booking, Airbnb cho chỗ ở. |
 | ✨ Gợi ý biên tập | Điểm check-in nổi tiếng, đặc sản, khu vực nên tìm chỗ ở – mỗi mục có link TikTok / Facebook / Bản đồ. |
-| 🔗 Link chia sẻ | URL lưu trạng thái: `?tinh=lam-dong&noi=Đà Lạt&muc=food` |
+| 🔗 Link chia sẻ | URL lưu trạng thái: `?tinh=lam-dong&noi=Đà Lạt&muc=food`, bản đồ cũ: `?bando=63&tinh=binh-thuan` |
 | 📱 Responsive | Dùng tốt trên điện thoại. |
 
 ## Cách hoạt động
@@ -43,13 +45,16 @@ Thay vì gọi API (phải trả phí và liên kết thẻ), web **tạo sẵn 
 
 ```
 vietnam-travel-map/
-├── public/data/vn-34.topo.json    # Ranh giới 34 tỉnh (TopoJSON, ~120KB)
+├── public/data/vn-34.topo.json    # Ranh giới 34 tỉnh mới (TopoJSON, ~120KB)
+├── public/data/vn-63.topo.json    # Ranh giới 63 tỉnh cũ (TopoJSON, ~60KB, tải khi cần)
 ├── src/
 │   ├── components/
 │   │   ├── VietnamMap.tsx         # Bản đồ SVG (d3-geo), zoom, hover, chọn tỉnh
 │   │   └── ProvincePanel.tsx      # Thông tin tỉnh, danh mục, link review, gợi ý
 │   ├── data/
 │   │   ├── provinces.ts           # Địa danh, điểm check-in, đặc sản 34 tỉnh  ← sửa nội dung ở đây
+│   │   ├── oldProvinces.ts        # Địa danh theo 63 tỉnh cũ
+│   │   ├── geo.ts                 # Kiểu dữ liệu bản đồ
 │   │   └── categories.ts          # 4 danh mục + từ khoá + ý tưởng tìm kiếm
 │   ├── lib/deeplinks.ts           # Tạo link tìm kiếm cho từng nền tảng
 │   └── App.tsx                    # Thanh tìm kiếm, trạng thái URL, bố cục
@@ -84,6 +89,6 @@ Bản tự gom review qua Google Places, YouTube Data API và Brave Search (có 
 
 ## Nguồn dữ liệu & ghi công
 
-- Ranh giới 34 tỉnh: [nguyenduy1133/Free-GIS-Data](https://github.com/nguyenduy1133/Free-GIS-Data) (rút gọn bằng mapshaper; đã sửa 1 bản ghi bị gán nhầm tên – Đồng Tháp).
+- Ranh giới 34 tỉnh mới và 63 tỉnh cũ (kèm Hoàng Sa, Trường Sa): [nguyenduy1133/Free-GIS-Data](https://github.com/nguyenduy1133/Free-GIS-Data) (rút gọn bằng mapshaper; đã sửa 1 bản ghi bị gán nhầm tên – Đồng Tháp; gộp Hoàng Sa vào Đà Nẵng, Trường Sa vào Khánh Hòa ở bản đồ cũ).
 - Gợi ý điểm check-in, đặc sản: biên tập thủ công, nên rà soát và bổ sung định kỳ.
 - Nội dung review thuộc về tác giả trên từng nền tảng; web chỉ dẫn link tới trang tìm kiếm của nền tảng đó.

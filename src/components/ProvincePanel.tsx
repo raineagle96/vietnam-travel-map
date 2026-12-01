@@ -2,10 +2,19 @@ import { useState } from 'react';
 import { buildQuery, CATEGORIES, getCategory, type CategoryId } from '../data/categories';
 import { REGION_LABEL, type ProvinceInfo } from '../data/provinces';
 import { buildDeepLinks, spotLinks } from '../lib/deeplinks';
-import type { ProvinceProps } from './VietnamMap';
+import type { ProvinceProps } from '../data/geo';
+
+/** Khi đang ở chế độ 63 tỉnh cũ: thông tin tỉnh cũ đang chọn */
+export interface OldSelection {
+  name: string;
+  destinations: string[];
+  onGoNew: () => void;
+}
 
 interface Props {
+  /** Tỉnh MỚI (ở chế độ cũ là tỉnh mới mà tỉnh cũ được sáp nhập vào) */
   props: ProvinceProps;
+  old?: OldSelection;
   info: ProvinceInfo;
   category: CategoryId;
   place: string | null;
@@ -16,9 +25,13 @@ interface Props {
 
 const fmt = new Intl.NumberFormat('vi-VN');
 
-export function ProvincePanel({ props, info, category, place, onCategory, onPlace, onClose }: Props) {
+export function ProvincePanel({ props, old, info, category, place, onCategory, onPlace, onClose }: Props) {
   const [idea, setIdea] = useState<string | null>(null);
-  const shortName = props.name.replace('TP. ', '');
+  const newShort = props.name.replace('TP. ', '');
+  const shortName = old ? old.name.replace('TP. ', '') : newShort;
+  const destinations = old ? old.destinations : info.destinations;
+  // Ở chế độ cũ, gợi ý check-in/đặc sản lấy theo cả tỉnh mới → ghi rõ phạm vi
+  const scope = old && old.name !== props.name ? ` (khu vực ${newShort} mới)` : '';
   const placeName = place ?? shortName;
   const cat = getCategory(category);
   const query = buildQuery(cat, placeName, idea);
@@ -27,12 +40,12 @@ export function ProvincePanel({ props, info, category, place, onCategory, onPlac
   // Gợi ý biên tập theo danh mục
   const editorial =
     category === 'photo'
-      ? { title: '✨ Điểm check-in nổi tiếng', items: info.photoSpots.map((s) => ({ name: s, q: `${s} ${shortName}` })) }
+      ? { title: `✨ Điểm check-in nổi tiếng${scope}`, items: info.photoSpots.map((s) => ({ name: s, q: `${s} ${newShort}` })) }
       : category === 'food'
-        ? { title: '😋 Đặc sản nên thử', items: info.specialties.map((s) => ({ name: s, q: `${s} ngon ${placeName}` })) }
+        ? { title: `😋 Đặc sản nên thử${scope}`, items: info.specialties.map((s) => ({ name: s, q: `${s} ngon ${placeName}` })) }
         : {
             title: category === 'hotel' ? '🏨 Khu vực nên tìm khách sạn' : '🏡 Khu vực nên tìm homestay',
-            items: info.destinations.map((d) => ({ name: d, q: `${cat.keyword} ${d}` })),
+            items: destinations.map((d) => ({ name: d, q: `${cat.keyword} ${d}` })),
           };
 
   return (
@@ -41,14 +54,29 @@ export function ProvincePanel({ props, info, category, place, onCategory, onPlac
         <button className="close" onClick={onClose} aria-label="Đóng">
           ✕
         </button>
-        <p className="eyebrow">
-          {props.type} · {REGION_LABEL[info.region]}
-        </p>
-        <h2>{props.name}</h2>
-        {merged.length > 1 && <p className="merged">Hợp nhất từ: {merged.join(' + ')}</p>}
-        <p className="stats">
-          {fmt.format(Math.round(props.area))} km² · {fmt.format(Math.round(props.pop / 1000) * 1000)} dân
-        </p>
+        {old ? (
+          <>
+            <p className="eyebrow">Tỉnh, thành cũ (trước 07/2025) · {REGION_LABEL[info.region]}</p>
+            <h2>{old.name}</h2>
+            <p className="merged">
+              Từ 01/07/2025 thuộc:{' '}
+              <button className="link-btn" onClick={old.onGoNew}>
+                {props.name} →
+              </button>
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="eyebrow">
+              {props.type} · {REGION_LABEL[info.region]}
+            </p>
+            <h2>{props.name}</h2>
+            {merged.length > 1 && <p className="merged">Hợp nhất từ: {merged.join(' + ')}</p>}
+            <p className="stats">
+              {fmt.format(Math.round(props.area))} km² · {fmt.format(Math.round(props.pop / 1000) * 1000)} dân
+            </p>
+          </>
+        )}
       </header>
 
       <section>
@@ -57,7 +85,7 @@ export function ProvincePanel({ props, info, category, place, onCategory, onPlac
           <button className={`chip ${place === null ? 'on' : ''}`} onClick={() => onPlace(null)}>
             Toàn tỉnh
           </button>
-          {info.destinations.map((d) => (
+          {destinations.map((d) => (
             <button key={d} className={`chip ${place === d ? 'on' : ''}`} onClick={() => onPlace(d)}>
               {d}
             </button>
