@@ -70,6 +70,16 @@ export default function App() {
     [],
   );
 
+  // Mô tả tỉnh cũ: "nay thuộc X", hoặc nếu giữ tên thì ghi rõ đã sáp nhập thêm tỉnh nào
+  const oldSubtitle = (p: OldProvinceProps) => {
+    const np = propsByMa.get(p.newMa);
+    if (!np) return undefined;
+    const bare = (n: string) => n.replace('TP HCM', 'Hồ Chí Minh').replace('TP. ', '').replace('Thừa Thiên ', '');
+    if (bare(np.name) !== bare(p.name)) return `nay thuộc ${np.name}`;
+    const others = np.merged.split(',').map((x) => x.trim()).filter((x) => bare(x) !== bare(p.name));
+    return others.length ? `nay sáp nhập thêm ${others.join(', ')}` : 'giữ nguyên địa giới';
+  };
+
   // Chuẩn hoá 2 bộ dữ liệu về cùng định dạng cho component bản đồ
   const maps = useMemo(() => {
     const out: Partial<Record<MapMode, MapFC>> = {};
@@ -95,7 +105,7 @@ export default function App() {
             id: f.properties.id,
             name: f.properties.name,
             region: regionOf(f.properties.newMa),
-            subtitle: `nay thuộc ${propsByMa.get(f.properties.newMa)?.name ?? ''}`,
+            subtitle: oldSubtitle(f.properties),
           },
         })),
       };

@@ -105,7 +105,6 @@ code { background: #00000010; padding: 1px 5px; border-radius: 4px; font-size: 0
   font-size: calc(9px / var(--k, 1)); font-weight: 600; fill: #1f2a2ecc; text-anchor: middle;
   dominant-baseline: middle; pointer-events: none; paint-order: stroke; stroke: #ffffffb0; stroke-width: calc(2px / var(--k, 1));
 }
-g[data-z='out'] > .province-label.small { display: none; }
 .province-label.is-on { fill: #fff; stroke: #9a2f05; font-weight: 800; font-size: calc(14px / var(--k, 1)); }
 /* ---------- Tỉnh được chọn nổi 3D ---------- */
 /* Đăng ký --lift là số để trình duyệt nội suy mượt từ 0 → 14 (độ cao nổi, px màn hình) */

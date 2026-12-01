@@ -3,7 +3,7 @@ import { select } from 'd3-selection';
 import 'd3-transition';
 import { zoom, zoomIdentity, type ZoomBehavior } from 'd3-zoom';
 import type { Feature, MultiPolygon, Polygon } from 'geojson';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { MapFC, MapProps } from '../data/geo';
 import type { Region } from '../data/provinces';
 
@@ -57,11 +57,10 @@ export function VietnamMap({ features, selected, onSelect, ariaLabel, frozen }: 
   const shapes = useMemo(
     () =>
       features.features.map((f) => {
-        const [[x0, y0], [x1, y1]] = path.bounds(mainland(f));
         return {
         id: f.properties.id,
-        // Tỉnh nhỏ: ẩn nhãn khi xem toàn quốc để không đè nhau, phóng to thì hiện
-        small: x1 - x0 < 34 && y1 - y0 < 34,
+        // Diện tích trên bản đồ: tỉnh lớn được ưu tiên hiện tên khi nhãn có nguy cơ đè nhau
+        area: path.area(mainland(f)),
         name: f.properties.name,
         d: path(f) ?? '',
         // Tâm nhãn tính trên phần đất liền để nhãn không trôi ra biển
@@ -71,6 +70,64 @@ export function VietnamMap({ features, selected, onSelect, ariaLabel, frozen }: 
       }),
     [features],
   );
+
+  // ---------- Chống chồng chữ ----------
+  // Chữ luôn giữ cỡ cố định trên màn hình, còn khoảng cách giữa các tỉnh tăng theo mức zoom (k).
+  // Mỗi lần zoom: xét tỉnh từ lớn đến nhỏ, nhãn nào đè lên nhãn đã hiện thì tạm ẩn.
+  const labelEls = useRef(new Map<string, SVGTextElement>());
+  const labelSize = useRef(new Map<string, { w: number; h: number }>());
+  const kRef = useRef(1);
+  const raf = useRef(0);
+  const stateRef = useRef({ shapes, selected });
+  stateRef.current = { shapes, selected };
+
+  const layoutLabels = useCallback(() => {
+    const k = kRef.current;
+    const { shapes, selected } = stateRef.current;
+    const kept: Array<[number, number, number, number]> = [];
+    const overlaps = (b: [number, number, number, number]) =>
+      kept.some(([x, y, w, h]) => b[0] < x + w && x < b[0] + b[2] && b[1] < y + h && y < b[1] + b[3]);
+    const boxAt = (cx: number, cy: number, w: number, h: number): [number, number, number, number] => [
+      cx * k - w / 2 - 3,
+      cy * k - h / 2 - 1,
+      w + 6,
+      h + 2,
+    ];
+    // Nhãn của tỉnh đang nổi 3D được giữ chỗ trước (chữ to hơn, nằm cao hơn một chút)
+    const sel = selected ? shapes.find((s) => s.id === selected) : undefined;
+    if (sel) kept.push(boxAt(sel.centroid[0], sel.centroid[1] - 14 / k, sel.name.length * 8.5, 18));
+
+    for (const s of [...shapes].sort((a, b) => b.area - a.area)) {
+      const el = labelEls.current.get(s.id);
+      if (!el) continue;
+      let size = labelSize.current.get(s.id);
+      if (!size) {
+        el.style.display = '';
+        const bb = el.getBBox(); // đơn vị bản đồ ở mức zoom hiện tại → đổi ra px màn hình
+        size = { w: bb.width * k, h: bb.height * k };
+        if (size.w > 0) labelSize.current.set(s.id, size);
+      }
+      const box = boxAt(s.centroid[0], s.centroid[1], size.w, size.h);
+      const hide = overlaps(box);
+      el.style.display = hide ? 'none' : '';
+      if (!hide) kept.push(box);
+    }
+  }, []);
+
+  const scheduleLabels = useCallback(
+    (k: number) => {
+      kRef.current = k;
+      cancelAnimationFrame(raf.current);
+      raf.current = requestAnimationFrame(layoutLabels);
+    },
+    [layoutLabels],
+  );
+
+  useEffect(() => {
+    labelSize.current.clear();
+    scheduleLabels(kRef.current);
+    return () => cancelAnimationFrame(raf.current);
+  }, [shapes, selected, scheduleLabels]);
 
   useEffect(() => {
     if (!svgRef.current || !gRef.current) return;
@@ -83,11 +140,11 @@ export function VietnamMap({ features, selected, onSelect, ariaLabel, frozen }: 
       .on('zoom', (e) => {
         gRef.current!.setAttribute('transform', e.transform.toString());
         gRef.current!.style.setProperty('--k', String(e.transform.k));
-        gRef.current!.dataset.z = e.transform.k > 2 ? 'in' : 'out';
+        scheduleLabels(e.transform.k);
       });
     zoomRef.current = z;
     if (!frozen) select(svgRef.current).call(z);
-  }, [frozen]);
+  }, [frozen, scheduleLabels]);
 
   // Phóng to vào tỉnh được chọn (lớp đang trượt ra thì giữ nguyên khung nhìn, không animate)
   useEffect(() => {
@@ -139,7 +196,7 @@ export function VietnamMap({ features, selected, onSelect, ariaLabel, frozen }: 
           </linearGradient>
         </defs>
         <rect width={W} height={H} fill="url(#sea)" />
-        <g ref={gRef} data-z="out">
+        <g ref={gRef}>
           {shapes.map((s) => (
             <path
               key={s.id}
@@ -172,7 +229,16 @@ export function VietnamMap({ features, selected, onSelect, ariaLabel, frozen }: 
           </text>
           {shapes.map((s) =>
             s.id === selected ? null : (
-              <text key={`l-${s.id}`} x={s.centroid[0]} y={s.centroid[1]} className={`province-label ${s.small ? 'small' : ''}`}>
+              <text
+                key={`l-${s.id}`}
+                ref={(el) => {
+                  if (el) labelEls.current.set(s.id, el);
+                  else labelEls.current.delete(s.id);
+                }}
+                x={s.centroid[0]}
+                y={s.centroid[1]}
+                className="province-label"
+              >
                 {s.name.replace('TP. ', '')}
               </text>
             ),
